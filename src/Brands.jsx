@@ -83,18 +83,6 @@ function OneBrief() {
   );
 }
 
-/* ---------- gradient wipe band ---------- */
-
-function GradientBand() {
-  const ref = useRef(null);
-  const p = useScrollProgress(ref);
-  return (
-    <section className="gradient-band" ref={ref} aria-hidden="true">
-      <div className="gradient-band-inner" style={{ backgroundPosition: `50% ${p * 100}%` }} />
-    </section>
-  );
-}
-
 /* ---------- How it works stepper (pinned) ---------- */
 
 const STAGES = [
@@ -342,18 +330,10 @@ function Machine() {
 /* ---------- interstitial ---------- */
 
 function Interstitial() {
-  const ref = useRef(null);
-  const p = useScrollProgress(ref);
-  const line = (a) => {
-    const t = easeOut(seg(p, a, a + 0.45));
-    return { opacity: t, transform: `translateY(${(1 - t) * 90}px)`, filter: `blur(${(1 - t) * 14}px)` };
-  };
   return (
-    <section className="pin-wrap interstitial-wrap" ref={ref} aria-hidden="true">
-      <div className="pin interstitial-pin">
-        <p style={line(0.05)}>REAL PEOPLE.</p>
-        <p className="grad-text" style={line(0.35)}>REAL REACH.</p>
-      </div>
+    <section className="interstitial" aria-hidden="true">
+      <Reveal><p>REAL PEOPLE.</p></Reveal>
+      <Reveal delay={120}><p className="grad-text">REAL REACH.</p></Reveal>
     </section>
   );
 }
@@ -589,12 +569,12 @@ function WorldMap() {
       gl.uniform1f(U('uAspect'), aspect);
       gl.uniform1f(U('uTargetX'), targetX);
       gl.uniform1f(U('uTime'), t / 1000);
-      gl.uniform1f(U('uDot'), (canvas.width / MAP_COLS) * 0.8);
+      gl.uniform1f(U('uDot'), (canvas.width / MAP_COLS) * 1.25);
       // Bloom pass: big soft violet points under the sharp cores.
       bind(land);
       gl.uniform1f(U('uScreenSpace'), 0);
       gl.uniform1f(U('uIsArc'), 0);
-      gl.uniform1f(U('uSizeMul'), 3.1); gl.uniform1f(U('uAlphaMul'), 0.10);
+      gl.uniform1f(U('uSizeMul'), 3.1); gl.uniform1f(U('uAlphaMul'), 0.16);
       gl.drawArrays(gl.POINTS, 0, land.count);
       gl.uniform1f(U('uSizeMul'), 1); gl.uniform1f(U('uAlphaMul'), 0.96);
       gl.drawArrays(gl.POINTS, 0, land.count);
@@ -681,7 +661,13 @@ function SweepQuote({ quote }) {
 function Testimonials() {
   return (
     <section className="testimonials">
-      {QUOTES.map((q) => <SweepQuote key={q.by} quote={q} />)}
+      <div className="testimonials-head">
+        <p className="eyebrow">Testimonials</p>
+        <h2>WHAT BRANDS<br /><span className="grad-text">SAY.</span></h2>
+      </div>
+      <div className="testimonials-quotes">
+        {QUOTES.map((q) => <SweepQuote key={q.by} quote={q} />)}
+      </div>
     </section>
   );
 }
@@ -894,7 +880,6 @@ export default function BrandsPage() {
   return (
     <main>
       <OneBrief />
-      <GradientBand />
       <HowItWorks />
       <Machine />
       <Interstitial />

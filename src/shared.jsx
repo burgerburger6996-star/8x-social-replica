@@ -12,7 +12,9 @@ export function useScrollProgress(ref) {
       if (!el) return;
       const rect = el.getBoundingClientRect();
       const total = el.offsetHeight - window.innerHeight;
-      const v = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 0;
+      const v = total > 0
+        ? Math.min(1, Math.max(0, -rect.top / total))
+        : Math.min(1, Math.max(0, (window.innerHeight - rect.top) / (window.innerHeight + el.offsetHeight)));
       setP((prev) => (Math.abs(prev - v) > 0.0005 ? v : prev));
     };
     const onScroll = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); };
@@ -266,7 +268,7 @@ export function Hero({ page, navigate }) {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const vh = window.innerHeight;
-        setFade(Math.min(1, Math.max(0, (window.scrollY - vh * 0.08) / (vh * 0.34))));
+        setFade(Math.min(1, Math.max(0, (window.scrollY - vh * 0.72) / (vh * 0.28))) * 0.35);
       });
     };
     onScroll();
