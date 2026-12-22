@@ -129,16 +129,32 @@ export function Header({ page, navigate }) {
   const [hidden, setHidden] = useState(false);
   const [solid, setSolid] = useState(false);
   const lastY = useRef(0);
+  const upRun = useRef(0);
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
-      setSolid(y > window.innerHeight * 0.82);
-      if (y > 160 && y > lastY.current + 4) setHidden(true);
-      else if (y < lastY.current - 4 || y < 160) setHidden(false);
+      const vh = window.innerHeight;
+      const dy = y - lastY.current;
+      setSolid(y > vh * 0.82);
+      // Hide on the first downward movement. In the hero-exit zone (hero
+      // bottom blocks passing the top of the screen) the header stays hidden
+      // whatever the scroll direction, so it can never collide with the hero
+      // CTAs or the Creator label. It returns on a deliberate scroll up once
+      // clear of that zone, or near the very top.
+      const inHeroExit = y > vh - 340 && y < vh + 180;
+      if (y < 24) { setHidden(false); upRun.current = 0; }
+      else if (inHeroExit) { setHidden(true); upRun.current = 0; }
+      else if (dy > 2) { setHidden(true); upRun.current = 0; }
+      else if (dy < -2) {
+        upRun.current += -dy;
+        if (upRun.current > 70) setHidden(false);
+      }
       lastY.current = y;
     };
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('resize', onScroll);
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); };
   }, []);
   return (
     <header className={`header ${hidden ? 'hidden' : ''} ${solid ? 'solid' : ''}`}>
@@ -184,51 +200,138 @@ const NOTIFS = {
   ],
 };
 
+export function CharRoll({ text, className = '' }) {
+  return (
+    <span className={`char-roll ${className}`} aria-label={text}>
+      {text.split('').map((ch, i) => (
+        <span key={i} aria-hidden="true" style={{ animationDelay: `${i * 28}ms` }}>{ch === ' ' ? ' ' : ch}</span>
+      ))}
+    </span>
+  );
+}
+
+/* Animated film grain: WebGL fragment noise, ~6% over the whole page. */
+export function GrainShader() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    const gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: false });
+    if (!gl) return undefined;
+    const vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }';
+    const fs = `precision mediump float; uniform vec2 uRes; uniform float uTime;
+      float hash(vec2 v){ return fract(sin(dot(v, vec2(127.1,311.7)) + uTime*43.7) * 43758.5453); }
+      void main(){ float n = hash(floor(gl_FragCoord.xy)); gl_FragColor = vec4(vec3(0.5 + (n - 0.5) * 0.55), 0.055); }`;
+    const sh = (type, code) => { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog); gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const uTime = gl.getUniformLocation(prog, 'uTime');
+    const uRes = gl.getUniformLocation(prog, 'uRes');
+    let raf = 0; let last = 0;
+    const resize = () => {
+      canvas.width = innerWidth; canvas.height = innerHeight;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+    };
+    const tick = (t) => {
+      raf = requestAnimationFrame(tick);
+      if (t - last < 66 || document.hidden) return; // ~15fps grain shimmer
+      last = t;
+      gl.uniform1f(uTime, t / 1000);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    resize(); raf = requestAnimationFrame(tick);
+    addEventListener('resize', resize);
+    return () => { cancelAnimationFrame(raf); removeEventListener('resize', resize); };
+  }, []);
+  return <canvas ref={ref} className="grain-canvas" aria-hidden="true" />;
+}
+
 export function Hero({ page, navigate }) {
   const brands = page === 'brands';
   const [n] = useCycle(NOTIFS[page].length, 3400);
   const [label, text] = NOTIFS[page][n];
+  // Hero copy fades out as the hero scrolls away, well before any block could
+  // reach the fixed header zone at the top of the screen.
+  const [fade, setFade] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const vh = window.innerHeight;
+        setFade(Math.min(1, Math.max(0, (window.scrollY - vh * 0.08) / (vh * 0.34))));
+      });
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
+  }, []);
+  const fadeStyle = {
+    opacity: 1 - fade,
+    transform: `translateY(${fade * -34}px)`,
+    pointerEvents: fade > 0.4 ? 'none' : undefined,
+  };
+  const line1 = brands ? 'REAL PEOPLE.' : 'YOU POST.';
+  const line2 = brands ? 'REAL REACH.' : 'WE PAY.';
   return (
     <section className="hero">
-      <img className="hero-img" src="/generated/hero.webp" alt="Eight creators in black filming themselves in front of a cobalt blue backdrop" />
-      <div className="hero-shade" />
-      <div className="notif" key={n}>
-        <span className="notif-dot" />
-        <strong>{label}</strong>
-        <span>{text}</span>
+      <div className="hero-flash" aria-hidden="true" />
+      <div className="hero-photo" style={fadeStyle}>
+        <img src="/generated/hero-centre.webp" alt="Creator in a black coat jumping in front of a blue backdrop sheet, filming herself with a blue phone" />
       </div>
-      <h1 className="hero-title">
-        {brands ? <>REAL PEOPLE.<br />REAL REACH.</> : <>YOU POST.<br />WE PAY.</>}
+      <div className="notif" key={n} style={fadeStyle}>
+        <Avatar i={3} size={34} />
+        <span className="notif-text"><strong>{label}</strong><span>{text}</span></span>
+        <span className="notif-now">now</span>
+      </div>
+      <div className="hero-stat-block" style={fadeStyle}>
+        <div className="hero-stat-row">
+          <p className="hero-stat">250,000+</p>
+          <p className="hero-stat-label">creators in the network</p>
+        </div>
+        <div className="hero-avatars" aria-hidden="true">
+          {[1, 6, 11, 16].map((i) => <Avatar key={i} i={i} size={38} />)}
+        </div>
+      </div>
+      <div className="hero-copy" style={fadeStyle}>
+        <p className="hero-para">
+          {brands
+            ? 'Your brand, posted by thousands of real creators, from their own accounts.'
+            : 'Make videos for real brands. Get paid for every approved post, plus a bonus on your views. No minimum followers.'}
+        </p>
+        <button className="hero-cross-link" onClick={() => navigate(brands ? '/for-creators' : '/for-brands')}>
+          {brands ? 'Creator? Join the network' : 'Brand? Start a campaign'}<Arrow size={14} />
+        </button>
+      </div>
+      <div className="hero-actions" style={fadeStyle}>
+        <div className="hero-ctas">
+          {brands ? (
+            <>
+              <button className="btn btn-blue" onClick={() => scrollToId('pricing')}><span className="btn-icon light"><Plane size={15} /></span>Try for free</button>
+              <button className="btn btn-outline" onClick={() => scrollToId('pricing')}><Calendar size={15} />Book a call · 15 min</button>
+            </>
+          ) : (
+            <>
+              <button className="btn btn-blue" onClick={() => scrollToId('apply')}><span className="btn-icon light"><Plane size={15} /></span>Apply as a creator</button>
+              <button className="btn btn-outline" onClick={() => scrollToId('earnings')}>See what you could earn</button>
+            </>
+          )}
+        </div>
+      </div>
+      <h1 className="hero-title" style={fadeStyle}>
+        <span className="hero-line1"><CharRoll text={line1} /></span>
+        <span className="hero-line2">
+          <CharRoll text={line2.split(' ')[0] + ' '} className="line2-white" />
+          <CharRoll text={line2.split(' ').slice(1).join(' ')} className="line2-grad" />
+        </span>
       </h1>
-      <div className="hero-bottom">
-        <div className="hero-copy">
-          <p className="hero-stat">250,000+ <span>creators in the network</span></p>
-          <p className="hero-para">
-            {brands
-              ? 'Your brand, posted by thousands of real creators, from their own accounts.'
-              : 'Make videos for real brands. Get paid for every approved post, plus a bonus on your views. No minimum followers.'}
-          </p>
-          <div className="hero-ctas">
-            {brands ? (
-              <>
-                <button className="btn btn-white" onClick={() => scrollToId('pricing')}><span className="btn-icon"><Plane size={15} /></span>Try for free</button>
-                <button className="btn btn-outline" onClick={() => scrollToId('pricing')}><Calendar size={15} />Book a call</button>
-              </>
-            ) : (
-              <>
-                <button className="btn btn-white" onClick={() => scrollToId('apply')}><span className="btn-icon"><Plane size={15} /></span>Apply as a creator</button>
-                <button className="btn btn-outline" onClick={() => scrollToId('earnings')}>See what you could earn</button>
-              </>
-            )}
-          </div>
-        </div>
-        <div className="hero-cross">
-          <span className="hero-cross-label">{brands ? 'Creator?' : 'Brand?'}</span>
-          <button className="btn btn-outline" onClick={() => navigate(brands ? '/for-creators' : '/for-brands')}>
-            {brands ? 'Join the network' : 'Start a campaign'}<Arrow size={15} />
-          </button>
-        </div>
-      </div>
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Header, Hero, Crossover, Footer } from './shared.jsx';
+import { Header, Hero, Crossover, Footer, GrainShader } from './shared.jsx';
 import BrandsPage from './Brands.jsx';
 import CreatorsPage from './Creators.jsx';
 
@@ -32,7 +32,7 @@ export default function App() {
       {page === 'brands' ? <BrandsPage /> : <CreatorsPage />}
       <Crossover page={page} navigate={navigate} />
       <Footer navigate={navigate} />
-      <div className="grain" aria-hidden="true" />
+      <GrainShader />
     </div>
   );
 }

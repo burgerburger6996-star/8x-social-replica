@@ -45,15 +45,87 @@ function PhoneScreen({ stage }) {
   return <div className="ring-phone" key={stage} data-stage={stage}>{screens[stage]}</div>;
 }
 
+/* Ring light: WebGL fragment shader. One tube, diameter 770 at 1920,
+   stroke 55, dim slate to lit white-blue clockwise from the top, bloom
+   falloff around the lit arc. */
+function RingCanvas({ lit }) {
+  const ref = useRef(null);
+  const litRef = useRef(lit); litRef.current = lit;
+  useEffect(() => {
+    const canvas = ref.current;
+    const gl = canvas.getContext('webgl', { alpha: true, antialias: true });
+    if (!gl) return undefined;
+    const vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }';
+    const fs = `precision highp float;
+      uniform vec2 uRes; uniform float uLit; uniform float uTime;
+      void main(){
+        vec2 uv = (gl_FragCoord.xy / uRes) * 2.0 - 1.0;
+        uv.x *= uRes.x / uRes.y;
+        float r = length(uv);
+        float tubeR = 0.80;
+        float halfStroke = 0.057;
+        float d = abs(r - tubeR);
+        // angle clockwise from top, 0..1
+        float ang = atan(uv.x, uv.y) / 6.28318;
+        if (ang < 0.0) ang += 1.0;
+        float litMask = smoothstep(uLit, uLit - 0.012, ang) * step(0.001, uLit);
+        float tube = smoothstep(halfStroke, halfStroke * 0.72, d);
+        float core = smoothstep(halfStroke * 0.42, 0.0, d);
+        float bloomFade = smoothstep(0.0, 0.045, ang) * smoothstep(uLit, uLit - 0.045, ang);
+        float bloom = exp(-d * 7.5) * bloomFade;
+        float halo = exp(-abs(r - tubeR) * 2.6) * bloomFade * 0.35;
+        vec3 dimCol = vec3(0.13, 0.20, 0.38);
+        vec3 litCol = vec3(0.90, 0.95, 1.0);
+        vec3 col = dimCol * tube * 0.85;
+        col += litCol * tube * litMask;
+        col += vec3(1.0) * core * litMask * 0.8;
+        col += vec3(0.30, 0.50, 1.0) * bloom * 0.85;
+        col += vec3(0.22, 0.40, 0.95) * halo;
+        float alpha = clamp(tube + bloom * 0.9 + halo, 0.0, 1.0) * smoothstep(1.02, 0.90, r);
+        gl_FragColor = vec4(col, alpha);
+      }`;
+    const sh = (type, code) => { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog); gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    const U = (n) => gl.getUniformLocation(prog, n);
+    let raf = 0;
+    const resize = () => {
+      const r = canvas.getBoundingClientRect();
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform2f(U('uRes'), canvas.width, canvas.height);
+    };
+    const tick = (t) => {
+      raf = requestAnimationFrame(tick);
+      if (document.hidden) return;
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform1f(U('uLit'), litRef.current);
+      gl.uniform1f(U('uTime'), t / 1000);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    resize(); raf = requestAnimationFrame(tick);
+    addEventListener('resize', resize);
+    return () => { cancelAnimationFrame(raf); removeEventListener('resize', resize); };
+  }, []);
+  return <canvas ref={ref} className="ring-canvas" data-lit={lit.toFixed(3)} aria-hidden="true" />;
+}
+
 function RingSteps() {
   const ref = useRef(null);
   const p = useScrollProgress(ref);
-  // One stage index drives heading, paragraph, phone screen and ring quarter.
+  // One stage index drives heading fill, paragraph, phone screen, ring arc.
   const stage = Math.min(3, Math.floor(p * 4));
   const local = Math.min(1, p * 4 - stage);
   const litFrac = (stage + easeOut(seg(local, 0, 0.75))) / 4;
-  const R = 350; const C = 2 * Math.PI * R;
-  const dash = `${C * litFrac} ${C}`;
   return (
     <section className="pin-wrap ring-wrap" ref={ref} id="how-it-works">
       <div className="pin ring-pin">
@@ -61,9 +133,23 @@ function RingSteps() {
           <p className="eyebrow light">How it works</p>
           <p className="ring-sub">Four steps, from your first video to payday. Each one lights the ring.</p>
           <div className="ring-headings">
-            {RING_STEPS.map((s, i) => (
-              <h2 key={s.title} data-stage={i} className={i === stage ? 'active' : i < stage ? 'done' : ''}>{s.title}</h2>
-            ))}
+            {RING_STEPS.map((s, i) => {
+              const fill = i < stage ? 1 : i === stage ? easeOut(seg(local, 0, 0.75)) : 0;
+              const chars = s.title.split('');
+              return (
+                <h2 key={s.title} data-stage={i} className={i === stage ? 'active' : i < stage ? 'done' : ''} aria-label={s.title}>
+                  {chars.map((ch, ci) => (
+                    <span
+                      key={ci}
+                      aria-hidden="true"
+                      className={i < stage ? 'char-done' : i === stage && ci / chars.length < fill ? 'char-lit' : 'char-dim'}
+                    >
+                      {ch === ' ' ? ' ' : ch}
+                    </span>
+                  ))}
+                </h2>
+              );
+            })}
           </div>
           <p className="ring-para" key={stage} data-stage={stage}>{RING_STEPS[stage].text}</p>
           <button className="btn btn-white" onClick={() => scrollToId('apply')}>
@@ -71,23 +157,7 @@ function RingSteps() {
           </button>
         </div>
         <div className="ring-stage" aria-hidden="true">
-          <svg viewBox="0 0 840 840" className="ring-svg" data-lit={litFrac.toFixed(3)}>
-            <defs>
-              <filter id="ring-bloom" x="-35%" y="-35%" width="170%" height="170%">
-                <feGaussianBlur stdDeviation="22" />
-              </filter>
-              <linearGradient id="ring-tube" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#ffffff" />
-                <stop offset="55%" stopColor="#e3edff" />
-                <stop offset="100%" stopColor="#b9d2ff" />
-              </linearGradient>
-            </defs>
-            <circle cx="420" cy="420" r={R} className="ring-unlit" />
-            <circle cx="420" cy="420" r={R} className="ring-bloom" strokeDasharray={dash} transform="rotate(-90 420 420)" />
-            <circle cx="420" cy="420" r={R} className="ring-lit" strokeDasharray={dash} transform="rotate(-90 420 420)" />
-            <circle cx="420" cy="420" r={R} className="ring-core" strokeDasharray={dash} transform="rotate(-90 420 420)" />
-          </svg>
-          <div className="ring-glow" style={{ opacity: 0.18 + litFrac * 0.82 }} />
+          <RingCanvas lit={litFrac} />
           <PhoneScreen stage={stage} />
         </div>
       </div>
@@ -128,44 +198,49 @@ function Calculator() {
   const liveViews = Math.round(viewsK * 1000 * (0.7 + live * 0.22));
   return (
     <section className="calc-section" ref={ref} id="earnings">
-      <h2 className="calc-giant" style={{ transform: `translateX(${(p - 0.5) * -60}px)` }}>GET PAID.</h2>
-      <div className="calc-grid">
-        <div className="calc-left">
+      <h2 className="calc-giant" style={{
+        transform: `translateX(${(p - 0.5) * -60}px)`,
+        letterSpacing: `${0.02 + p * 0.34}em`,
+        opacity: 0.16 - p * 0.08,
+      }}>GET PAID.</h2>
+      <div className="calc-top">
+        <div className="calc-heading-block">
           <p className="eyebrow">Estimate calculation</p>
-          <div className="slider-block">
-            <label htmlFor="videos">Videos a month <strong>{videos}</strong></label>
-            <input id="videos" type="range" min="4" max="60" step="1" value={videos} onChange={(e) => setVideos(Number(e.target.value))} />
-            <span className="slider-est">Estimated <strong>${Math.round(videos * base).toLocaleString()}</strong> base pay</span>
-          </div>
-          <div className="slider-block">
-            <label htmlFor="views">Average views a video <strong>{viewsK.toFixed(1)}K</strong></label>
-            <input id="views" type="range" min="0.5" max="100" step="0.1" value={viewsK} onChange={(e) => setViewsK(Number(e.target.value))} />
-            <span className="slider-est">Estimated <strong>${Math.round(videos * bonusPerVideo).toLocaleString()}</strong> view bonus</span>
-          </div>
-          <p className="calc-foot">Paid weekly by Stripe, PayPal, bank transfer or crypto, in 30 countries.</p>
-          <p className="calc-foot dim">Illustrative rates only. Actual pay varies by campaign; estimates are before campaign-specific bonus caps.</p>
+          <h2 className="calc-heading">WHAT YOU<br />COULD EARN.</h2>
         </div>
-        <div className="calc-phone-wrap" style={{ transform: `translateY(${(p - 0.5) * 70}px)` }}>
-          <div className="calc-phone">
-            <span className="phone-eyebrow">Earnings</span>
-            <strong className="calc-phone-total">$<DigitRoll value={monthly} /></strong>
-            <span className="phone-line wide" /><span className="phone-line" />
-            <div className="app-bars" aria-hidden="true">{[36, 50, 44, 66, 80, 94].map((h, i) => <i key={i} style={{ height: `${h}%` }} />)}</div>
-            <span className="phone-cta">Paid weekly</span>
-          </div>
-        </div>
-        <div className="calc-right">
-          <div className="live-card" key={live}>
-            <span className="live-card-top">Video {Math.min(videos, live + 1)} of {videos} · {liveViews.toLocaleString()} views</span>
-            <strong>Estimate ${perVideo.toFixed(2)}</strong>
-            <span>Estimate: ${base} base pay + view bonus</span>
-          </div>
-          <div className="monthly-card">
-            <strong>$<DigitRoll value={monthly} /></strong>
-            <span>a month, estimated</span>
-          </div>
+        <div className="calc-total-block">
+          <strong>$<DigitRoll value={monthly} /></strong>
+          <span>a month, estimated</span>
         </div>
       </div>
+      <div className="calc-phone-wrap" style={{ transform: `translate(-50%, ${(p - 0.5) * 46}px)` }}>
+        <div className="calc-phone">
+          <span className="phone-eyebrow">Earnings</span>
+          <strong className="calc-phone-total">$<DigitRoll value={monthly} /></strong>
+          <span className="phone-line wide" /><span className="phone-line" />
+          <div className="app-bars" aria-hidden="true">{[36, 50, 44, 66, 80, 94].map((h, i) => <i key={i} style={{ height: `${h}%` }} />)}</div>
+          <span className="phone-cta">Paid weekly</span>
+        </div>
+      </div>
+      <div className="calc-bottom">
+        <div className="slider-block">
+          <label htmlFor="videos">Videos a month <strong>{videos}</strong></label>
+          <input id="videos" type="range" min="4" max="60" step="1" value={videos} onChange={(e) => setVideos(Number(e.target.value))} />
+          <span className="slider-est">Estimated <strong>${Math.round(videos * base).toLocaleString()}</strong> base pay</span>
+        </div>
+        <div className="live-card" key={live}>
+          <span className="live-card-top">Video {Math.min(videos, live + 1)} of {videos} · {liveViews.toLocaleString()} views</span>
+          <strong>Estimate ${perVideo.toFixed(2)}</strong>
+          <span>Estimate: ${base} base pay + view bonus</span>
+        </div>
+        <div className="slider-block">
+          <label htmlFor="views">Average views a video <strong>{viewsK.toFixed(1)}K</strong></label>
+          <input id="views" type="range" min="0.5" max="100" step="0.1" value={viewsK} onChange={(e) => setViewsK(Number(e.target.value))} />
+          <span className="slider-est">Estimated <strong>${Math.round(videos * bonusPerVideo).toLocaleString()}</strong> view bonus</span>
+        </div>
+      </div>
+      <p className="calc-foot">Paid weekly by Stripe, PayPal, bank transfer or crypto, in 30 countries.</p>
+      <p className="calc-foot dim">Illustrative rates only. Actual pay varies by campaign; estimates are before campaign-specific bonus caps.</p>
     </section>
   );
 }
