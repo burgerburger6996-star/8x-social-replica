@@ -8,7 +8,7 @@ Source material: cloud browser analysis 2026-12-22 23:16 to 23:22 PKT at 1920x95
 
 - `/for-brands` default, `/for-creators`. Header segmented toggle navigates between them (pushState, no reload). Root path shows brands. Centre nav scrolls within the page: brands How it works, Network, Pricing; creators How it works, Earnings, Stories.
 - Header fixed 84px, transparent over hero, hides on scroll down past 160px, reappears on scroll up, solid navy #04173D after 82 percent of viewport height, 300ms translate.
-- Footer navy, giant 8x SOCIAL wordmark, tagline, social buttons, Brands, Creators, Company columns, copyright 2026 8x Social Inc, Privacy, Terms, privacy choices. Crossover banner above footer links the other audience on each page.
+- Crossover panel x230 w1440 h600 radius32 on navy #082057, 100px navy gap, near-white #fbfcff footer inset75 h1080 rounded top40 over navy, logo x132, tagline, Instagram/TikTok/LinkedIn glyphs, Brands/Creators/Company columns x1300/1540/1750, divider, copyright 2026 8x Social Inc. with period, legal right, 660px halftone mountain scene, giant pale 8x SOCIAL cap340 x195-1705.
 
 ## Layout, type, colour (measured estimates from analysis)
 
@@ -51,5 +51,5 @@ Vite and React, no router library, pathname routing with pushState. Scroll scrub
 
 - hero.webp: eight creators in black, cobalt painted backdrop, dancing centre-left, crouching bottom-left, kneeling bottom-right, negative space top centre. Used both heroes.
 - creators-sheet.webp: 5 by 4 contact sheet of twenty selfie creator stills, cropped per card by background position. Used card wall, dashboards, bento, briefs, avatars.
-- leaping.webp: leaping creator in black coat on cobalt, crossover banners.
+- crossover-creators.webp: generated creator group on seamless blue, no floor, crossover banners.
 - faq-woman.webp: woman in black leaning, cobalt backdrop, FAQ panel.

@@ -4,7 +4,7 @@
 
 - Hero group photo: generated replacement, eight creators in black on a hand-painted cobalt backdrop. Composition matches the analysis (dancing centre-left, crouching bottom-left, kneeling bottom-right, negative space top centre) but the people, poses and backdrop painting are not theirs. Recompressed 2026-12-22 from 1.98 MB to 344 KB at the same 1920x1080, WebP quality 93, PSNR 44.5 dB against the previous file.
 - Twenty creator portrait stills: one generated 5 by 4 contact sheet cropped per card. Theirs are individual photos, possibly muted looping video, unconfirmed. Ours are stills with no motion inside the card.
-- Crossover leaping creator and FAQ leaning woman: generated replacements on cobalt.
+- Crossover creator group and FAQ leaning woman: generated replacements on cobalt. Crossover panel and footer rebuilt to measured geometry 2026-12-23: navy #082057 surround, panel x230 w1440 h600 radius32, 100px gap, near-white footer inset75 h1080 rounded top40, columns x1300/1540/1750, halftone mountain scene with giant pale 8x SOCIAL.
 - Logo wall wordmarks: real brand logos unknown, so grey category wordmarks from fetched testimonial attributions (Consumer AI, AI SaaS, HR Tech, Career Tech, DTC Wellness) stand in.
 - QR codes: generated patterns, not real store links. Scanning them goes nowhere.
 - Fonts: Anton and Inter are visual matches. Their actual font files were not identified.
@@ -19,7 +19,7 @@
 - Calculator math: $22 base and defaults 20 videos, 2.1K views, $440 and $84 estimates are fetched. The $2 per 1K views bonus rate is inferred to reconcile $84 at defaults, not confirmed. Slider ranges 4 to 60 videos and 0.5K to 100K views are estimates.
 - Map callout counts: analysis mentioned market callouts with counts and a 30 countries chip. Fetched copy says 250,000+ creators and 140+ countries, so those chips are used and per-market counts are omitted rather than invented.
 - Case bento stat tiles use fetched figures (20K+ creators, 44+ countries, 3 to 5 days, 3 platforms). Tile arrangement is our reading of the analysis, exact tile order unverified.
-- Footer columns and social buttons: structure from analysis, link targets are placeholders except audience navigation. Log in, store buttons, Book a call and Try for free do not leave the page.
+- Footer columns and social glyphs: measured contents and positions, link targets are placeholders except audience navigation. Log in, store buttons, Book a call and Try for free do not leave the page.
 
 ## Behaviour estimates
 
