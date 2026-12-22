@@ -342,68 +342,90 @@ export function Hero({ page, navigate }) {
 
 /* ---------- crossover banner + footer ---------- */
 
+const InstagramGlyph = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+    <rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none" />
+  </svg>
+);
+const TikTokGlyph = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M16.6 3c.4 2.2 1.8 3.7 4.1 4v3c-1.6 0-3-.5-4.1-1.3v6.5c0 3.4-2.4 5.8-5.7 5.8A5.6 5.6 0 0 1 5.2 15c0-3.2 2.6-5.7 6-5.5v3.1c-1.6-.3-3 .8-3 2.4 0 1.4 1.1 2.5 2.6 2.5 1.6 0 2.7-1.2 2.7-3.1V3h3.1Z" />
+  </svg>
+);
+const LinkedInGlyph = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M4.98 3.5a2.49 2.49 0 1 1 0 4.98 2.49 2.49 0 0 1 0-4.98ZM3 9h4v12H3V9Zm6 0h3.8v1.7h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.7 4.8 6.1V21h-4v-5.5c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9V21H9V9Z" />
+  </svg>
+);
+
 export function Crossover({ page, navigate }) {
   const brands = page === 'brands';
   return (
-    <section className="crossover">
-      <img src="/generated/leaping.webp" alt="" />
-      <div className="crossover-copy">
-        <span className="eyebrow light">{brands ? 'Creator' : 'Brand'}</span>
-        <h2>{brands ? <>YOU POST.<br />WE PAY.</> : <>REAL PEOPLE.<br />REAL REACH.</>}</h2>
-        <p>{brands
-          ? 'Join our creator network, get matched with brands, and get paid to create.'
-          : 'Your brand, posted by thousands of real creators, from their own accounts.'}</p>
-        <div className="hero-ctas">
-          <button className="btn btn-white" onClick={() => navigate(brands ? '/for-creators' : '/for-brands')}>
-            <span className="btn-icon"><Plane size={15} /></span>
-            {brands ? 'Apply as a creator' : 'Start a campaign'}
-          </button>
-          <button className="btn btn-outline" onClick={() => navigate(brands ? '/for-creators' : '/for-brands')}>
-            {brands ? 'How it works for creators' : 'How it works for brands'}
-          </button>
+    <section className="crossover-surround">
+      <div className="crossover">
+        <img src="/generated/crossover-creators.webp" alt="" />
+        <div className="crossover-copy">
+          <p className="crossover-eyebrow">{brands ? 'Creator?' : 'Brand?'}</p>
+          <h2>
+            {brands ? <>YOU POST.<br />WE <span>PAY.</span></> : <>REAL PEOPLE.<br />REAL <span>REACH.</span></>}
+          </h2>
+          <p className="crossover-para">{brands
+            ? 'Make videos for real brands. Get paid for every approved post, plus a bonus on your views. No minimum followers.'
+            : 'Your brand, posted by thousands of creators from their own accounts, in their own voice.'}</p>
+          <div className="crossover-actions">
+            <button className="crossover-primary" onClick={() => navigate(brands ? '/for-creators' : '/for-brands')}>
+              <span className="crossover-disc"><Plane size={14} /></span>
+              {brands ? 'Join as a creator' : 'Start a campaign'}
+            </button>
+            <button className="crossover-link" onClick={() => navigate(brands ? '/for-creators' : '/for-brands')}>
+              {brands ? 'See what you could earn' : 'See how it works'} <Arrow size={15} />
+            </button>
+          </div>
         </div>
       </div>
     </section>
   );
 }
 
+const FOOTER_COLS = [
+  ['Brands', ['How it works', 'Managed service', 'Pricing', 'Book a call'], '/for-brands'],
+  ['Creators', ['How it works', 'Earnings', 'Apply', 'FAQ', 'Get the app'], '/for-creators'],
+  ['Company', ['Blog', 'Careers', 'LinkedIn'], null],
+];
+
 export function Footer({ navigate }) {
   return (
-    <footer className="footer">
-      <div className="footer-top">
-        <div className="footer-brand">
-          <p className="footer-wordmark">8x SOCIAL</p>
-          <p className="footer-tag">Real people. Real reach.</p>
-          <div className="footer-socials" aria-label="Social links">
-            {['TikTok', 'Instagram', 'YouTube', 'X'].map((s) => (
-              <button key={s} aria-label={s}>{s[0]}</button>
-            ))}
-          </div>
+    <footer className="footer-surround">
+      <div className="footer">
+        <div className="footer-scene" aria-hidden="true">
+          <div className="footer-mountain mountain-back" />
+          <div className="footer-mountain mountain-mid" />
+          <div className="footer-mountain mountain-front" />
+          <p className="footer-giant">8x SOCIAL</p>
         </div>
-        <div className="footer-cols">
-          <div>
-            <h4>Brands</h4>
-            <button onClick={() => navigate('/for-brands')}>For brands</button>
-            <button onClick={() => navigate('/for-brands')}>How it works</button>
-            <button onClick={() => navigate('/for-brands')}>Pricing</button>
+        <div className="footer-top">
+          <div className="footer-brand">
+            <p className="footer-wordmark">8x <span>SOCIAL</span></p>
+            <p className="footer-tag">Your brand, posted by thousands of creators from their own accounts, in their own voice.</p>
+            <div className="footer-socials" aria-label="Social links">
+              <button aria-label="Instagram"><InstagramGlyph /></button>
+              <button aria-label="TikTok"><TikTokGlyph /></button>
+              <button aria-label="LinkedIn"><LinkedInGlyph /></button>
+            </div>
           </div>
-          <div>
-            <h4>Creators</h4>
-            <button onClick={() => navigate('/for-creators')}>For creators</button>
-            <button onClick={() => navigate('/for-creators')}>Earnings</button>
-            <button onClick={() => navigate('/for-creators')}>Apply</button>
-          </div>
-          <div>
-            <h4>Company</h4>
-            <button>About</button>
-            <button>Careers</button>
-            <button>Contact</button>
-          </div>
+          {FOOTER_COLS.map(([heading, items, path], i) => (
+            <nav key={heading} className={`footer-col footer-col-${i + 1}`} aria-label={heading}>
+              <h4>{heading}</h4>
+              {items.map((item) => (
+                <button key={item} onClick={path ? () => navigate(path) : undefined}>{item}</button>
+              ))}
+            </nav>
+          ))}
         </div>
-      </div>
-      <div className="footer-bottom">
-        <span>© 2026 8x Social Inc</span>
-        <span className="footer-legal"><button>Privacy</button><button>Terms</button><button>Your privacy choices</button></span>
+        <div className="footer-bottom">
+          <span>© 2026 8x Social Inc.</span>
+          <span className="footer-legal"><button>Privacy</button><button>Terms</button><button>Your privacy choices</button></span>
+        </div>
       </div>
     </footer>
   );
