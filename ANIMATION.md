@@ -55,3 +55,23 @@ Audit baseline: 48 original animation systems, replica attempted 22, 5 passable,
 - Pricing: pinned pan with 3D flip, panels rotateY toward and away from the spine across the pan with perspective and inset spine shading, expand to strip still works.
 - Case bento: inset 55, gap 10, hover gradient sweep 300ms, FLIP expand from the clicked tile rect to the full panel.
 - Testimonials offset right column 48px word scrub. Marquee about 40px per second edge faded. Interstitial cap145 pinned lines. Creators masonry central 245px cards gap 15 with per-card parallax speeds. Apply heading cap85, stacked folder cards with tab peek. Final BREAK OUT cap300 gradient, crossover panel inset with radius 30. Buttons gradient sweep hover 300ms.
+
+## Aspect and measured geometry correction, 2026-12-23
+- Root cause of stretched faces: Portrait used the 5x4 creators contact
+  sheet as a background forced to fill each container. It now renders the
+  sheet as an img uniformly scaled and cover-cropped per cell, focal point
+  centre 42 percent. Global img and video object-fit cover safeguard.
+  Bento FLIP scale is uniform. No background-size 100% 100% image stretch
+  and no non-uniform scale on image-bearing elements remain. Bar scaleX
+  and scaleY animations are non-image UI.
+- How Live measured geometry: heading cap56 (65px Anton), tabs 660x44,
+  row x294 width1318, chart card 771x677 padding32, Views 3.6M cap62
+  (72px), right column 508 with Posts 508x291 and Live 508x366, post
+  thumbs 52x78 portrait.
+- Bento measured geometry: grid x56 to 1848, 10 columns unit171 gap9,
+  two rows 257 total523, face 171x257, case 351x257 (measured 352,
+  1px rounding), stat 171x124, heading cap80 (93px).
+- Pricing measured geometry: flat cards, no tilt or pan warp. Self
+  546x549, full 516x585, card heading cap82 (95px). Phones ratio 0.55,
+  tilted only -3deg self and +5deg fan. Expanded 549x758 heading cap99
+  (115px, wraps two lines in Anton), spine 127.

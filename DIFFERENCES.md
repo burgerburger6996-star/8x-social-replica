@@ -64,3 +64,14 @@ Dead or invented sections found and removed or compacted:
 - Brief phrase REACH THAT COMPOUNDS. no longer wraps mid-word.
 
 Result: brands page height 24,923 to 19,880px, creators 15,461 to 14,311px at 1920x959. Empty-row measure per 0.5vh frame: brands worst frame 98 percent before, 42 percent after on one pale testimonial frame that is content-rich on visual inspection; every other brands frame 37 percent or less. Creators worst 41 percent before on ring entry, content visible. No gradient-only viewport remains. Animation count unchanged at about 34 of 48 present, about 14 wrong or approximate, rest missing; the two removed systems were invented, not original. Build passes, horizontal overflow zero (scrollWidth 15px under viewport width, the scrollbar).
+
+## Aspect correction, 2026-12-23
+Stretched portrait faces fixed at the root: contact-sheet cells are now
+uniformly scaled and cover-cropped, never forced to container aspect.
+How, bento, and pricing rebuilt to parent-measured original geometry
+(see ANIMATION.md). Remaining approximations: case tile 351 vs measured
+352 (grid rounding), expanded pricing heading wraps two lines because
+Anton is wider than the original face at cap99, bento tile arrangement
+and extra stat tile are our filled-grid reading, pricing checklist shows
+only when expanded, generated portraits are stand-ins, no playing video.
+Count unchanged at about 34 of 48 systems present recognisable.
