@@ -49,3 +49,18 @@ Screenshot only, not clicked: centre nav anchors, hero CTAs, crossover buttons, 
 - World map is no longer blobs: hand-authored simplified continent coastline polygons (general geographic knowledge, no site assets or code), point-in-polygon WebGL dot grid with bloom and twinkle, pinned pan and zoom stops, Texas arc, glass card. Coastlines are simplified, country-level colour detail is approximate, per-market counts still omitted rather than invented.
 - Animation count, honest self-assessment against the audit's 48 systems: about 34 present in recognisable form after the rebuild, about 14 still wrong or approximate, rest missing. Still wrong or approximate: all timings and easings are estimates, card video is ken-burns stills not real video, ring and map bloom are shader approximations, calculator heading copy reconstructed, machine and bento tile geometry approximate, pricing flip angle estimated, hero sheet narrower than original. Missing: scroll inertia lag, real brand logos, pricing figures, exact original photography.
 - Overlap audit at 1920x959 and 1440x900 scrolls both pages in half-viewport steps checking header collisions, brief cards against the left column, and headings against cards and phones. Results recorded in the rebuild verification run; screenshots prefixed rebuild-1920 and rebuild-1440 in screenshots/.
+
+## Dead-section correction 2026-12-23 (user live screenshot)
+
+User screenshot showed a full viewport of dead blue gradient on the live site, a scene that does not exist on the original. Full scroll audit at 1920x959, screenshots every 0.5vh both pages, before and after, in screenshots/scroll-audit-before and screenshots/scroll-audit-after with contact sheets.
+
+Dead or invented sections found and removed or compacted:
+- 92vh gradient-only band between One Brief and How it works: removed entirely. It produced a 98 percent empty frame. The brief pin gradient already carries navy to offwhite.
+- 190vh pinned interstitial: replaced with a compact non-pinned REAL PEOPLE. REAL REACH. block flowing straight into the marquee, lines always visible. It produced 60 to 90 percent empty frames.
+- Hero exit: hero copy faded out by 42 percent scroll leaving dead navy. Now content scrolls away naturally with only a late partial fade.
+- Testimonials: left 37.8 percent of the viewport was empty and quotes were 110px apart. Now a sticky WHAT BRANDS SAY. heading fills the left column, quote gap 58px.
+- BREAK OUT transition: final CTA padding and heading margin cut, and a scroll-progress bug fixed where short sections always reported progress 0, leaving BREAK OUT permanently translated down behind the crossover panel and testimonial words never lighting.
+- Pin lengths shortened where motion was sparse: brief 350 to 320vh, how 400 to 340, machine 320 to 280, map 320 to 280, pricing 330 to 270, ring 400 to 340. Calculator, bento, briefs, FAQ and app paddings reduced.
+- Brief phrase REACH THAT COMPOUNDS. no longer wraps mid-word.
+
+Result: brands page height 24,923 to 19,880px, creators 15,461 to 14,311px at 1920x959. Empty-row measure per 0.5vh frame: brands worst frame 98 percent before, 42 percent after on one pale testimonial frame that is content-rich on visual inspection; every other brands frame 37 percent or less. Creators worst 41 percent before on ring entry, content visible. No gradient-only viewport remains. Animation count unchanged at about 34 of 48 present, about 14 wrong or approximate, rest missing; the two removed systems were invented, not original. Build passes, horizontal overflow zero (scrollWidth 15px under viewport width, the scrollbar).
