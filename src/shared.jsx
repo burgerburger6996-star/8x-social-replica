@@ -41,13 +41,13 @@ export function useCounter(target, active, dur = 1200) {
   useEffect(() => {
     if (!active) return undefined;
     let raf; const start = performance.now();
-    const tick = (now) => {
-      const t = Math.min(1, (now - start) / dur);
+    const tick = () => {
+      const t = Math.min(1, (performance.now() - start) / dur);
       setV(target * (1 - Math.pow(1 - t, 3)));
-      if (t < 1) raf = requestAnimationFrame(tick);
+      if (t < 1) raf = setTimeout(tick, 32);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    tick();
+    return () => clearTimeout(raf);
   }, [target, active, dur]);
   return v;
 }
@@ -76,17 +76,19 @@ export const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
 export function Portrait({ i = 0, className = '', style }) {
   const col = i % 5; const row = Math.floor(i / 5) % 4;
+  // The contact sheet is 1600x1440: each cell is 320x360 (ratio 0.889).
+  // Render the whole sheet as one uniformly scaled image and cover-crop the
+  // selected cell in CSS (see .portrait-sheet). The old background-size
+  // 500% 400% forced the cell to fill any container exactly, stretching
+  // faces in every tile whose ratio was not 0.889.
   return (
     <div
       className={`portrait ${className}`}
-      style={{
-        backgroundImage: 'url(/generated/creators-sheet.webp)',
-        backgroundSize: '500% 400%',
-        backgroundPosition: `${col * 25}% ${row * 33.333}%`,
-        ...style,
-      }}
+      style={{ '--col': col, '--row': row, ...style }}
       aria-hidden="true"
-    />
+    >
+      <img className="portrait-sheet" src="/generated/creators-sheet.webp" alt="" draggable="false" />
+    </div>
   );
 }
 

@@ -159,14 +159,14 @@ function HalftoneChart({ active }) {
     const canvas = ref.current;
     const ctx = canvas.getContext('2d');
     const dpr = Math.min(2, devicePixelRatio || 1);
-    const W = 520; const H = 190;
+    const W = 707; const H = 470;
     canvas.width = W * dpr; canvas.height = H * dpr;
     ctx.scale(dpr, dpr);
-    const cols = 34; const rows = 13;
+    const cols = 42; const rows = 24;
     const heights = Array.from({ length: cols }, (_, i) => 0.16 + 0.78 * Math.pow(i / (cols - 1), 1.55) + Math.sin(i * 1.7) * 0.045);
     let raf = 0; const start = performance.now();
-    const tick = (now) => {
-      const t = active ? Math.min(1, (now - start) / 1300) : 0;
+    const tick = () => {
+      const t = active ? Math.min(1, (performance.now() - start) / 1300) : 0;
       ctx.clearRect(0, 0, W, H);
       for (let c = 0; c < cols; c += 1) {
         const grow = Math.min(1, Math.max(0, t * 1.5 - c / cols * 0.5));
@@ -176,42 +176,72 @@ function HalftoneChart({ active }) {
           const y = H - 12 - r * ((H - 30) / (rows - 1));
           const on = r < litRows;
           ctx.beginPath();
-          ctx.arc(x, y, on ? 3.4 : 2.2, 0, Math.PI * 2);
+          ctx.arc(x, y, on ? 4.2 : 2.6, 0, Math.PI * 2);
           ctx.fillStyle = on ? (r > rows * 0.72 ? '#7fb0ff' : '#2456f0') : '#d7e2fb';
           ctx.fill();
         }
       }
-      if (t < 1) raf = requestAnimationFrame(tick);
+      if (t < 1) raf = setTimeout(tick, 32);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    tick();
+    return () => clearTimeout(raf);
   }, [active]);
-  return <canvas ref={ref} className="halftone-chart" style={{ width: '100%', height: 190 }} aria-hidden="true" />;
+  return <canvas ref={ref} className="halftone-chart" aria-hidden="true" />;
 }
 
 function StageLive({ active }) {
-  const views = useCounter(4.2, active, 1600);
+  const views = useCounter(3.6, active, 1600);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!active) return undefined;
     const t = setInterval(() => setTick((v) => v + 1), 1400);
     return () => clearInterval(t);
   }, [active]);
-  const [feed] = useCycle(3, 2200);
-  const feedItems = ['New post live on TikTok', 'Comments coming in on Instagram', 'Another video posted on YouTube'];
+  const total = (views + tick * 0.01).toFixed(2);
   return (
-    <div className="stage-body">
-      <div className="stage-stat"><strong>{(views + tick * 0.01).toFixed(2)}M</strong><span>views, and counting</span></div>
+    <div className="stage-body stage-live">
+      <div className="views-head">
+        <span className="views-label">Views</span>
+        <strong>{total}M</strong>
+        <span className="views-sub">and counting</span>
+      </div>
       <div className="chart-wrap">
         <HalftoneChart active={active} />
-        <span className="chart-tip">Day 27 · {(views + tick * 0.01).toFixed(2)}M</span>
+        <span className="chart-tip">Day 27 · {total}M</span>
       </div>
-      <div className="split-bars">
-        {[['TikTok', 72], ['Instagram', 54], ['YouTube', 38]].map(([n, w]) => (
-          <div className="split-row" key={n}><span>{n}</span><span className="split-track"><i style={{ width: `${w}%` }} /></span></div>
-        ))}
+    </div>
+  );
+}
+
+/* Right column of the How row: Posts 508x291 over Live 508x366. */
+function HowRight() {
+  const [feed] = useCycle(3, 2200);
+  const feedItems = ['New post live on TikTok', 'Comments coming in on Instagram', 'Another video posted on YouTube'];
+  const posts = [[7, 'Demo', 'Posted today'], [12, 'Hook', 'Live now'], [3, 'Testimonial', 'In review']];
+  return (
+    <div className="how-right">
+      <div className="how-posts">
+        <h3>Posts</h3>
+        <div className="how-post-grid">
+          {posts.map(([idx, label, state]) => (
+            <div className="how-post-cell" key={label}>
+              <Portrait i={idx} className="how-thumb" />
+              <strong>{label}</strong><span>{state}</span>
+            </div>
+          ))}
+        </div>
+        <p className="how-posts-note">New videos from real creators, posting every day.</p>
       </div>
-      <p className="live-feed" key={feed}><span className="notif-dot" />{feedItems[feed]}</p>
+      <div className="how-live-card">
+        <h3>Live</h3>
+        <div className="split-bars">
+          {[['TikTok', 72], ['Instagram', 54], ['YouTube', 38]].map(([n, w]) => (
+            <div className="split-row" key={n}><span>{n}</span><span className="split-track"><i style={{ width: `${w}%` }} /></span></div>
+          ))}
+        </div>
+        <p className="live-feed" key={feed}><span className="notif-dot" />{feedItems[feed]}</p>
+        <p className="how-live-note">It posts from their own accounts, every day. You see every view the moment it lands.</p>
+      </div>
     </div>
   );
 }
@@ -231,7 +261,6 @@ function HowItWorks() {
       <div className="pin how-pin">
         <div className="how-head">
           <h2>HOW IT <span className="grad-text">WORKS.</span></h2>
-          <p>One brief in. Videos out, every day, from real creators on their own accounts.</p>
         </div>
         <div className="how-tabs" role="tablist" aria-label="How it works stages">
           {STAGES.map((s, i) => (
@@ -242,21 +271,14 @@ function HowItWorks() {
           ))}
         </div>
         <div className="how-main">
-          <div className="how-side how-side-l" style={{ transform: `translateY(${(p - 0.5) * -90}px) rotate(-4deg)` }} aria-hidden="true">
-            <Portrait i={7} className="fill brief-video" />
-            <span className="brief-card-cap"><Play size={11} />Demo</span>
-          </div>
           <div className="how-center">
             <div className="dashboard" key={`d${stage}`}>{bodies[stage]}</div>
-            <p className="how-caption" key={`c${stage}`}>
-              <span className="how-copy-n">{STAGES[stage].n}</span>
-              <strong>{STAGES[stage].name}.</strong> {STAGES[stage].text}
-            </p>
+            <HowRight />
           </div>
-          <div className="how-side how-side-r" style={{ transform: `translateY(${(p - 0.5) * 90}px) rotate(4deg)` }} aria-hidden="true">
-            <Portrait i={12} className="fill brief-video" style={{ animationDelay: '2s' }} />
-            <span className="brief-card-cap"><Play size={11} />Hook</span>
-          </div>
+          <p className="how-caption" key={`c${stage}`}>
+            <span className="how-copy-n">{STAGES[stage].n}</span>
+            <strong>{STAGES[stage].name}.</strong> {STAGES[stage].text}
+          </p>
         </div>
       </div>
     </section>
@@ -718,7 +740,9 @@ function CaseBento() {
       const to = el.getBoundingClientRect();
       el.style.transition = 'none';
       el.style.transformOrigin = 'top left';
-      el.style.transform = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`;
+      // Uniform scale only: a non-uniform FLIP scale stretches faces and type.
+      const flipScale = Math.min(from.width / to.width, from.height / to.height);
+      el.style.transform = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${flipScale})`;
       el.style.opacity = '0.6';
       requestAnimationFrame(() => {
         el.style.transition = 'transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.45s ease';
@@ -731,29 +755,42 @@ function CaseBento() {
   return (
     <section className="bento-section">
       <Reveal><h2 className="bento-heading">20,000+ creators in 44+ countries, posting your brand from their own accounts, in their own words.</h2></Reveal>
+      {/* Measured grid x56-1848: 10 columns unit 171, gap 9, two rows 257
+          total 523. Face 171x257 portrait, case 352x257, stat 171x124. */}
       <div className="bento-grid">
         {CASES.map((c, i) => (
           <React.Fragment key={c.id}>
-            <div className={`bento-tile stat-tile ${i === 1 ? 'white-tile' : ''}`} ref={(el) => { tileRefs.current[c.id] = el; }}>
+            <div className={`bento-tile stat-tile bt-case-${i} ${i === 1 ? 'white-tile' : ''}`} ref={(el) => { tileRefs.current[c.id] = el; }}>
               <strong>{c.stat}</strong><span className="bento-label">{c.label}</span><p>{c.sub}</p>
               <button className="plus-btn" aria-label={`Expand case: ${c.headline}`} aria-expanded={open === c.id} onClick={() => toggleCase(c)}>
                 {open === c.id ? '×' : '+'}
               </button>
             </div>
-            <div className="bento-tile portrait-tile"><Portrait i={c.portrait} className="fill" /><span className="brief-card-cap"><Play size={11} />{FORMATS[i]}</span></div>
+            <div className={`bento-tile portrait-tile bt-port-${i}`}><Portrait i={c.portrait} className="fill" /><span className="brief-card-cap"><Play size={11} />{FORMATS[i]}</span></div>
           </React.Fragment>
         ))}
-        <div className="bento-tile white-tile logo-tile"><span>Consumer AI</span><span>AI SaaS</span><span>HR Tech</span><span>DTC Wellness</span></div>
-        <div className="bento-tile phone-tile">
+        <div className="bento-tile portrait-tile bt-extra-top"><Portrait i={0} className="fill" /><span className="brief-card-cap"><Play size={11} />Hook</span></div>
+        <div className="bento-tile phone-tile bt-phone">
           <div className="mini-phone"><Portrait i={17} className="fill" /><span className="mini-phone-bar" /></div>
           <p>Posted from their own accounts</p>
         </div>
-        <div className="bento-tile white-tile chart-tile">
+        <div className="bento-tile white-tile logo-tile bt-logo"><span>Consumer AI</span><span>AI SaaS</span><span>HR Tech</span><span>DTC Wellness</span></div>
+        <div className="bento-tile white-tile chart-tile bt-chart">
           <div className="dot-matrix small" aria-hidden="true">
             {Array.from({ length: 60 }, (_, i) => <span key={i} className={(i % 12) < 3 + Math.floor(i / 12) * 2 ? 'on' : ''} />)}
           </div>
           <p>Views, tracked the moment they land</p>
         </div>
+        <div className="bento-tile stat-tile bt-extra-stat">
+          <strong>140+</strong><span className="bento-label">countries</span>
+          <p>Local creators in every market you sell in.</p>
+        </div>
+        {[11, 16, 1, 18, 14].map((idx, i) => (
+          <div className={`bento-tile portrait-tile bt-extra-${i}`} key={idx}>
+            <Portrait i={idx} className="fill" />
+            <span className="brief-card-cap"><Play size={11} />{FORMATS[i % FORMATS.length]}</span>
+          </div>
+        ))}
       </div>
       {openCase && (
         <div className="case-expanded" key={openCase.id} ref={expandRef}>
@@ -774,20 +811,16 @@ function CaseBento() {
 /* ---------- pricing pinned pan ---------- */
 
 function Pricing() {
-  const ref = useRef(null);
-  const p = useScrollProgress(ref);
   const [expanded, setExpanded] = useState(null);
-  // Pan rests with panel one fully inset, holds, then travels exactly one
-  // panel width plus gap so panel two rests fully inset at the same 64px.
-  const raw = seg(p, 0.14, 0.86);
-  const panT = expanded ? 0 : raw * raw * (3 - 2 * raw);
+  // Flat cards, no tilt or pan warp. Expand grows one card to 549x758 and
+  // compresses the other to a 127px spine.
   const panel = (id) => expanded === id ? 'expanded' : expanded ? 'strip' : '';
   return (
-    <section className="pin-wrap pricing-wrap" ref={ref} id="pricing">
-      <div className="pin pricing-pin">
+    <section className="pricing-wrap" id="pricing">
+      <div className="pricing-pin">
         <Reveal><h2 className="pricing-heading">You run it. <span className="grad-text">Or we do.</span></h2></Reveal>
-        <div className="pricing-track" style={{ '--pan-t': panT }} data-pan={panT.toFixed(3)}>
-          <article className={`price-panel self ${panel('self')}`} style={expanded ? undefined : { transform: `rotateY(${-16 * panT}deg)`, transformOrigin: 'right center' }}>
+        <div className={`pricing-track ${expanded ? 'has-expanded' : ''}`}>
+          <article className={`price-panel self ${panel('self')}`}>
             {expanded === 'full' ? (
               <button className="strip-label" onClick={() => setExpanded('self')}>YOU RUN IT.</button>
             ) : (
@@ -819,7 +852,7 @@ function Pricing() {
               </>
             )}
           </article>
-          <article className={`price-panel full ${panel('full')}`} style={expanded ? undefined : { transform: `rotateY(${16 * (1 - panT)}deg)`, transformOrigin: 'left center' }}>
+          <article className={`price-panel full ${panel('full')}`}>
             {expanded === 'self' ? (
               <button className="strip-label" onClick={() => setExpanded('full')}>OR WE DO.</button>
             ) : (
